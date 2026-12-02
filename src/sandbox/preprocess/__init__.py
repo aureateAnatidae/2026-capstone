@@ -1,0 +1,40 @@
+import logging
+from pathlib import Path
+
+import pandas as pd
+
+from sandbox.config import PLOT, PLOT_OUTPUT_DIR
+from sandbox.preprocess.reduce_eog import reduce_eog
+from sandbox.visualization.plot_preprocessing import plot_preprocessing_comparison
+
+logger = logging.getLogger(__name__)
+
+
+def preprocess(df: pd.DataFrame):
+    if PLOT:
+        PLOT_ROW = 0
+        raw_before = df["raw"].iloc[PLOT_ROW].copy()
+
+    logger.info("Dropping Cz reference channels")
+    df["raw"].apply(lambda x: x.drop_channels("Cz", on_missing="ignore"))
+
+    logger.info("Reducing EOG artifacts")
+    df["raw"].apply(reduce_eog)
+
+    logger.info("Cropping 10s of silence from the raw recording")
+    df["raw"].apply(lambda x: x.crop(tmin=10.0))
+
+    logger.info("Applying bandpass for 0.1Hz to 60Hz")
+    df["raw"].apply(lambda x: x.filter(0.1, 60))
+
+    if PLOT:
+        row = df.iloc[PLOT_ROW]
+
+        logger.info("Comparing before and after")
+        comparison_plot = plot_preprocessing_comparison(
+            raw_before,
+            df["raw"].iloc[PLOT_ROW],
+            title=f'Preprocessing: subject {row["subject"]}, "{row["song_name"]}"',
+        )
+        comparison_plot.savefig(PLOT_OUTPUT_DIR / "preprocessing")
+        comparison_plot.show()
