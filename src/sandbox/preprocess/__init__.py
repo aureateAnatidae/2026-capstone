@@ -10,6 +10,11 @@ from sandbox.visualization import plot_preprocessing_comparison
 logger = logging.getLogger(__name__)
 
 
+def scale_to_microvolts(raw):
+    """MNE stores EEG in volts (~1e-5); networks with BatchNorm eps=1e-3 need ~unit scale."""
+    return raw.apply_function(lambda x: x * 1e6, picks="eeg", verbose=False)
+
+
 def preprocess(df: pd.DataFrame):
     if PLOT:
         PLOT_ROW = 0
@@ -41,3 +46,6 @@ def preprocess(df: pd.DataFrame):
             title=f'Preprocessing: subject {row["subject"]}, "{row["song_name"]}"',
         )
         comparison_plot.savefig(PLOT_OUTPUT_DIR / "preprocessing_before_after")
+
+    logger.info("Scaling EEG from volts to microvolts")
+    df["raw"].apply(scale_to_microvolts)

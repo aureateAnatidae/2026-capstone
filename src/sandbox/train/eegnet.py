@@ -20,5 +20,6 @@ def eegnet_model(X, y):
         final_conv_length="auto",
         F1=8,
         D=2,
+        drop_prob=0.5
     )
     return eegnet_model
