@@ -5,7 +5,7 @@ import pandas as pd
 
 from sandbox.config import PLOT, PLOT_OUTPUT_DIR
 from sandbox.preprocess.reduce_eog import reduce_eog
-from sandbox.visualization.plot_preprocessing import plot_preprocessing_comparison
+from sandbox.visualization import plot_preprocessing_comparison
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +27,9 @@ def preprocess(df: pd.DataFrame):
     logger.info("Applying bandpass for 0.1Hz to 60Hz")
     df["raw"].apply(lambda x: x.filter(0.1, 60))
 
+    logger.info("Applying power line filter at 50Hz")
+    df["raw"].apply(lambda x: x.notch_filter(freqs=50))
+
     if PLOT:
         row = df.iloc[PLOT_ROW]
 
@@ -34,7 +37,7 @@ def preprocess(df: pd.DataFrame):
         comparison_plot = plot_preprocessing_comparison(
             raw_before,
             df["raw"].iloc[PLOT_ROW],
+            window_s=(10, 100),
             title=f'Preprocessing: subject {row["subject"]}, "{row["song_name"]}"',
         )
-        comparison_plot.savefig(PLOT_OUTPUT_DIR / "preprocessing")
-        comparison_plot.show()
+        comparison_plot.savefig(PLOT_OUTPUT_DIR / "preprocessing_before_after")

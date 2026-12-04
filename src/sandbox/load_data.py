@@ -6,24 +6,11 @@ import pandas as pd
 import soundfile as sf
 from mne_bids import BIDSPath, find_matching_paths, get_entity_vals, read_raw_bids
 
-from sandbox.config import DATA_PATH
+from sandbox.config import DATA_PATH, SONG_NAMES
 
 logger = logging.getLogger(__name__)
 
-SONG_NAMES = {
-    1: "Trip to the lonely planet",
-    2: "Sail",
-    3: "Concept 15",
-    4: "Aurore",
-    5: "Proof",
-    6: "Glider",
-    7: "Raag Bihag",
-    8: "Albela sajan",
-    9: "Mor Bani thanghat Kare",
-    10: "Fallin",
-    11: "Fly Kicks",
-    12: "JB",
-}
+
 
 montage = mne.channels.make_standard_montage("GSN-HydroCel-129")
 

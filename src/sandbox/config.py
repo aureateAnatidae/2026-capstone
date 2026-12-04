@@ -8,3 +8,18 @@ PLOT_OUTPUT_DIR = Path("plot")  # directory path to save plots
 
 # Set to True if you want to train the model, otherwise attempt to load model from .pt files
 TRAIN = True
+
+SONG_NAMES = {
+    1: "Trip to the lonely planet",
+    2: "Sail",
+    3: "Concept 15",
+    4: "Aurore",
+    5: "Proof",
+    6: "Glider",
+    7: "Raag Bihag",
+    8: "Albela sajan",
+    9: "Mor Bani thanghat Kare",
+    10: "Fallin",
+    11: "Fly Kicks",
+    12: "JB",
+}

@@ -1,11 +1,17 @@
 import logging
-from pathlib import Path
 
+import mne
+import numpy as np
 import pandas as pd
+import torch
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
 
-from sandbox.config import PLOT
+from sandbox.config import PLOT, RANDOM_STATE, TRAIN
 from sandbox.load_data import LoadMUSIN_G
 from sandbox.preprocess import preprocess
+from sandbox.train import eeg_classifier, eegnet_model
+
 # from sandbox.visualization import plot_preprocessing_comparison
 
 downsample_sfreq = 250
@@ -16,8 +22,52 @@ logger = logging.getLogger(__name__)
 
 # TODO: Remove sections without music
 def main():
+    logger.info("Loading data for one subject only; subject 1")
     df: pd.DataFrame = LoadMUSIN_G(subject_slice=slice(0, 1))
 
     preprocess(df)
 
-    X_all, y_all, groups_all = [], [], []
+    logger.info("Splitting data")
+    epoch, song, subject = [], [], []
+    for index, row in df.iterrows():
+        ep = mne.make_fixed_length_epochs(row["raw"].copy(), duration=4, overlap=0)
+        epoch.append(ep.get_data())
+        song.append([row["song_name"]] * len(ep))
+        subject.append([row["subject"]] * len(ep))
+
+    epoch = np.concatenate(epoch)
+    song = np.concatenate(song)
+    subject = np.concatenate(subject)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        epoch, song, test_size=0.2, random_state=RANDOM_STATE
+    )
+    le = LabelEncoder()
+    le.fit(song)
+    y_enc = le.transform(song)
+
+    y_train_enc = le.transform(y_train)
+    y_test_enc = le.transform(y_test)
+
+    model = eegnet_model(epoch, song)
+    clf = eeg_classifier(model)
+
+    if TRAIN:
+        clf.fit(X_train, y_train_enc)
+        torch.save(model.state_dict(), "eegnet_classify_song_1sub.pt")
+    else:
+        eegnet_model.load_state_dict(
+            torch.load("eegnet_classify_song_1sub.pt", weights_only=True)
+        )
+
+        eegnet_model.eval()
+        clf.initialize()
+
+    from braindecode.visualization import plot_confusion_matrix
+    from sklearn.metrics import confusion_matrix, accuracy_score
+    
+    score = accuracy_score(y_test_enc, clf.predict(X_test))
+    print("Test Accuracy:", score)
+    
+    score = accuracy_score(y_train_enc, clf.predict(X_train))
+    print("Train Accuracy:", score)
