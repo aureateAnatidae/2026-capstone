@@ -1,5 +1,12 @@
 from pathlib import Path
 
+import torch
+
+cuda = torch.cuda.is_available()
+device = "cuda" if cuda else "cpu"
+if cuda:
+    torch.backends.cudnn.benchmark = True
+
 DATA_PATH = Path("data")  # directory path of the data files for our computations
 RANDOM_STATE = 42  # random computational methods take a seed for reproducibility
 

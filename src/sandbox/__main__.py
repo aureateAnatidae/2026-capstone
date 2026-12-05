@@ -11,7 +11,7 @@ from sandbox.config import PLOT, PLOT_OUTPUT_DIR, RANDOM_STATE, TRAIN
 from sandbox.load_data import LoadMUSIN_G
 from sandbox.preprocess import preprocess
 from sandbox.train import eeg_classifier, eegnet_model
-from sandbox.visualization import plot_loss_curve
+from sandbox.visualization import plot_loss_curve, plot_deeplift
 
 downsample_sfreq = 250
 # epoch_length_s = 2
@@ -74,3 +74,28 @@ def main():
 
     score = accuracy_score(y_train_enc, clf.predict(X_train))
     print("Train Accuracy:", score)
+
+    if PLOT:
+        logger.info("Plotting DeepLift topographic map")
+        eeg_info = df["raw"].iloc[0].info
+        deeplift_plot = plot_deeplift(model, X_train, y_train, eeg_info)
+        deeplift_plot.savefig()
+
+    if PLOT:
+        logger.info("Plotting confusion matrix on the test set")
+        # sklearn: rows = true songs, columns = predicted. braindecode's plot transposes
+        # this (predictions on the y-axis, targets on the x-axis); labels follow `le`.
+        cm = confusion_matrix(
+            y_test_enc, clf.predict(X_test), labels=np.arange(len(le.classes_))
+        )
+        confusion_matrix_plot = plot_confusion_matrix(
+            cm,
+            class_names=le.classes_,
+            figsize=(11, 11),
+            rotate_row_labels=0,
+            rotate_col_labels=45,
+            class_names_fontsize=9,
+        )
+        confusion_matrix_plot.savefig(
+            PLOT_OUTPUT_DIR / "1sub_confusion_matrix", bbox_inches="tight"
+        )

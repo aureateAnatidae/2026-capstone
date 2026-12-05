@@ -7,12 +7,8 @@ from skorch.helper import predefined_split
 from torch.nn import CrossEntropyLoss
 from torch.optim import AdamW
 
-from sandbox.config import RANDOM_STATE, SONG_NAMES
+from sandbox.config import RANDOM_STATE, SONG_NAMES, device
 
-cuda = torch.cuda.is_available()
-device = "cuda" if cuda else "cpu"
-if cuda:
-    torch.backends.cudnn.benchmark = True
 
 max_epochs = 120
 batch_size = 64
