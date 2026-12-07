@@ -22,17 +22,20 @@ logger = logging.getLogger(__name__)
 # TODO: Remove sections without music
 def main():
     logger.info("Loading data for one subject only; subject 1")
-    df: pd.DataFrame = LoadMUSIN_G(subject_slice=slice(0, 1))
+    df: pd.DataFrame = LoadMUSIN_G(subject_slice=slice(1, 2))
 
     preprocess(df)
 
     logger.info("Splitting data")
     epoch, song, subject = [], [], []
     for index, row in df.iterrows():
-        ep = mne.make_fixed_length_epochs(row["raw"].copy(), duration=2, overlap=0)
-        epoch.append(ep.get_data())
-        song.append([row["song_name"]] * len(ep))
-        subject.append([row["subject"]] * len(ep))
+
+        # Simple trinary task
+        if row["song_name"] in ["Mor Bani thanghat Kare", "Trip to the lonely planet", "Fallin"]:
+            ep = mne.make_fixed_length_epochs(row["raw"].copy(), duration=1, overlap=0)
+            epoch.append(ep.get_data())
+            song.append([row["song_name"]] * len(ep))
+            subject.append([row["subject"]] * len(ep))
 
     epoch = np.concatenate(epoch).astype(np.float32)
     song = np.concatenate(song)
@@ -60,7 +63,7 @@ def main():
             loss_curve_plot.savefig(PLOT_OUTPUT_DIR / "1sub_loss_curve")
     else:
         model.load_state_dict(
-            torch.load("eegnet_classify_song_1sub.pt", weights_only=True)
+            torch.load("eegnet_classify_song_3class_1sub.pt", weights_only=True)
         )
 
         model.eval()
@@ -78,8 +81,10 @@ def main():
     if PLOT:
         logger.info("Plotting DeepLift topographic map")
         eeg_info = df["raw"].iloc[0].info
-        deeplift_plot = plot_deeplift(model, X_train, y_train, eeg_info)
-        deeplift_plot.savefig()
+        deeplift_plot = plot_deeplift(
+            clf.module_, X_test, y_test_enc, eeg_info, title="DeepLIFT: all test epochs"
+        )
+        deeplift_plot.savefig(PLOT_OUTPUT_DIR / "3class_1sub_deeplift", bbox_inches="tight")
 
     if PLOT:
         logger.info("Plotting confusion matrix on the test set")
@@ -97,5 +102,5 @@ def main():
             class_names_fontsize=9,
         )
         confusion_matrix_plot.savefig(
-            PLOT_OUTPUT_DIR / "1sub_confusion_matrix", bbox_inches="tight"
+            PLOT_OUTPUT_DIR / "3class_1sub_confusion_matrix", bbox_inches="tight"
         )

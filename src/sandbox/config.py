@@ -7,6 +7,8 @@ device = "cuda" if cuda else "cpu"
 if cuda:
     torch.backends.cudnn.benchmark = True
 
+MODEL_NAME = "1sub_3sub" # prefix for model weights and plot files
+
 DATA_PATH = Path("data")  # directory path of the data files for our computations
 RANDOM_STATE = 42  # random computational methods take a seed for reproducibility
 

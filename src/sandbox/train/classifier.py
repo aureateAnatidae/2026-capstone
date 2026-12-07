@@ -9,8 +9,8 @@ from torch.optim import AdamW
 
 from sandbox.config import RANDOM_STATE, SONG_NAMES, device
 
-
-max_epochs = 120
+max_epochs = 1024
+early_stopping_patience = 100
 batch_size = 64
 
 lr = 0.001
@@ -34,7 +34,6 @@ def eeg_classifier(model, valid_ds=None):
         batch_size=batch_size,
         max_epochs=max_epochs,
         callbacks=[
-            # Log train accuracy each epoch (skorch/braindecode only log valid_acc by default)
             (
                 "train_acc",
                 EpochScoring(
@@ -44,10 +43,24 @@ def eeg_classifier(model, valid_ds=None):
                     name="train_acc",
                 ),
             ),
+            # (
+            #     "lr_scheduler",
+            #     LRScheduler(
+            #         "CosineAnnealingLR", monitor="valid_loss", T_max=max_epochs - 1
+            #     ),
+            # )
             (
                 "lr_scheduler",
                 LRScheduler(
-                    "CosineAnnealingLR", monitor="valid_loss", T_max=max_epochs - 1
+                    "ReduceLROnPlateau", monitor="valid_loss", patience=25, factor=0.5
+                ),
+            ),
+            (
+                "early_stopping",
+                EarlyStopping(
+                    monitor="valid_loss",
+                    patience=early_stopping_patience,
+                    load_best=True,
                 ),
             ),
         ],
