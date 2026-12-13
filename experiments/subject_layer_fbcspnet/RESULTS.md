@@ -80,6 +80,46 @@ Trainable is at least as good for each of the 4 listeners. Starting from the per
 starting from the identity (0.764), and frozen alignment (0.529) was a poor transform, not a general failure of
 frozen layers. One seed, 4 listeners.
 
+## Calibrating a held-out listener (pilot; `stage3_scale.py --exclude`, `stage4_calibrate.py`)
+
+Listeners 2, 7, 12 and 17 (every fifth, chosen before any result) were held out entirely. The base network (low-rank
+layer, random initialisation, temporal split) was trained on the other 16 listeners: test accuracy 0.740 on those
+16 (the 20-listener network scored 0.745). A held-out listener's own layer starts at the identity (zero-shot).
+Calibration fits only that listener's layer (gain, U, V: 4,224 parameters; "layer + head" also fits the head) with
+the shared network frozen, on n labelled windows per song drawn from the earlier part of their recordings (the
+temporal split's training part), split 80/20 into fit and early-stopping windows so that every labelled window counts
+toward the budget; three random draws per size (one for "all"). Learning rate 3e-3, weight decay 1e-4, at most 60
+epochs, patience 8: fixed beforehand, not tuned. Test = the listener's last 20% after a gap. Mean over the four
+listeners (chance 0.083):
+
+| Labelled per song | layer | layer + head | band-power LR (same windows) | FBCSP + SVM (same windows) |
+|---|---|---|---|---|
+| none (identity layer) | 0.072 | | | |
+| 5 | 0.169 | 0.197 | 0.311 | |
+| 10 | 0.197 | 0.243 | 0.357 | 0.491 |
+| 20 | 0.303 | 0.341 | 0.433 | |
+| 40 | 0.459 | 0.501 | 0.507 | 0.688 |
+| all (826 windows, about 69 per song) | 0.608 | 0.625 | 0.574 | |
+
+Per listener (2, 7, 12, 17), layer only: 10 per song 0.23 0.29 0.14 0.12; 40 per song 0.40 0.54 0.68 0.21; all
+0.56 0.59 0.90 0.38. FBCSP + SVM from scratch: 10 per song 0.46 0.42 0.62 0.46; 40 per song 0.57 0.56 0.83 0.80.
+References with these listeners in training: the 20-listener network 0.748, per-listener FBCSP + SVM 0.690,
+per-listener LR on band power 0.625 (15-band features of the earlier run).
+
+- Zero-shot is at chance (0.072), far below the same network trained without any subject layer (0.459): the shared
+  filters and head depend on each training listener's own layer.
+- Calibration is stable (nothing diverges numerically) and improves with more windows, but at 5-20 windows per
+  song it is worse than band-power LR on the same windows, and at 10 and 40 per song FBCSP + SVM trained from
+  scratch is clearly better (0.49 and 0.69 against 0.20 and 0.46): pretraining on other listeners gave no
+  data-efficiency gain here. With all training windows the calibrated layer (0.608) is slightly above band-power LR
+  (0.574) on average, driven by listener 12 (0.90 against 0.60); it is below it for listeners 7 and 17.
+- Even with all of a held-out listener's training windows the calibrated network (0.61-0.63) is well below the
+  network trained jointly with that listener (0.748).
+- Limits: four listeners, one base model, one seed; the calibration recipe was fixed, not tuned, so a different one
+  (more parameters, other learning rate or steps) might do better; the early-stopping windows are tiny at small n;
+  the FBCSP + SVM baseline was run only at 10 and 40 per song, one draw; the band-power LR here uses 9-band log
+  power of the band-passed windows (1,152 features).
+
 ## Inference cost (listener 1, per 1,000 windows, one thread, with another job running)
 
 Band-pass into 9 bands 2.73 s (needed by both); apply 9 fitted CSPs 0.61 s; network forward 0.20 s (no

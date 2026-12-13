@@ -58,6 +58,7 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--resume", action="store_true", help="continue from the checkpoint of this arm/split/seed (--epochs is the total cap)")
+    ap.add_argument("--exclude", type=int, nargs="*", default=[], help="listener numbers held out of the training (and of the reported accuracy)")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--split", choices=["temporal", "random"], default="temporal",
                     help="temporal: leak-free blocks; random: each listener's random 70/30 windows (leaky), validation = a random 20% of the training windows")
@@ -76,6 +77,10 @@ def main():
             keep, val_idx = train_test_split(idx[train], test_size=0.2, stratify=y[idx[train]], random_state=42)
             tr[keep], va[val_idx], te[idx[test]] = True, True, True
     suffix = "" if args.split == "temporal" else f"_split-{args.split}"
+    if args.exclude:  # held-out listeners: none of their windows is used for training, validation or testing
+        gone = np.isin(meta["listeners"][meta["subj"]], args.exclude)
+        tr, va, te = tr & ~gone, va & ~gone, te & ~gone
+        suffix += "_heldout-" + "-".join(map(str, args.exclude))
     subj = torch.as_tensor(meta["subj"])
     K = len(meta["listeners"])
     tri, vai, tei = np.flatnonzero(tr), np.flatnonzero(va), np.flatnonzero(te)
@@ -138,7 +143,7 @@ def main():
     net.load_state_dict(best_state)
     history = [r["val_loss"] for r in log]
     test, val = per_listener(net, X, tei, y, subj), per_listener(net, X, vai, y, subj)
-    print(f"{args.arm} seed {args.seed}: test {np.mean(test):.3f} (validation {np.mean(val):.3f}, {len(history)} epochs, best epoch {int(np.argmin(history)) + 1})", flush=True)
+    print(f"{args.arm} seed {args.seed}: test {np.nanmean(test):.3f} (validation {np.nanmean(val):.3f}, {len(history)} epochs, best epoch {int(np.argmin(history)) + 1})", flush=True)
     print(np.round(test, 2).tolist(), flush=True)
     (ARTIFACTS / f"stage3_{stem}.json").write_text(json.dumps(dict(test=test, val=val, epochs=len(history), history=history, log=log)))
 
