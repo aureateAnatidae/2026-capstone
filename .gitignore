@@ -16,3 +16,6 @@ data_colab.zip
 
 # Notebook checkpoints
 .ipynb_checkpoints
+
+# Generated artifacts live next to the code that generates them
+artifacts/

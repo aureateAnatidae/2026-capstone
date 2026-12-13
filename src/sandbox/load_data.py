@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 
 import mne
@@ -11,7 +12,6 @@ from sandbox.config import DATA_PATH, SONG_NAMES
 logger = logging.getLogger(__name__)
 
 
-
 montage = mne.channels.make_standard_montage("GSN-HydroCel-129")
 
 
@@ -19,6 +19,7 @@ def LoadMUSIN_G(
     filepath: Path = DATA_PATH / "ds003774-download",
     subject_slice: slice = slice(0, 20),
     sfreq: int = 125,
+    sessions: Sequence[int | str] | None = None,
 ) -> pd.DataFrame:
     """
     Load data from https://openneuro.org/datasets/ds003774/versions/1.0.2
@@ -32,9 +33,20 @@ def LoadMUSIN_G(
             - resample all to 125 Hz by default
         - the 1st session corresponds to song 1 (the README says each session is a song number).
         - `subject_slice` picks which participants to load.
+        - `sessions` picks which sessions (= song numbers, e.g. [1, 9, 10]) to load; the
+          other recordings are never read from disk. None loads all sessions.
     """
     subjects = get_entity_vals(filepath, "subject")[subject_slice]
-    sessions = get_entity_vals(filepath, "session")
+    available = get_entity_vals(filepath, "session")
+    if sessions is None:
+        sessions = available
+    else:
+        sessions = [str(ses).zfill(2) for ses in sessions]
+        missing = sorted(set(sessions) - set(available))
+        if missing:
+            raise ValueError(
+                f"Sessions {missing} not in dataset (available: {available})"
+            )
     task = get_entity_vals(filepath, "task")[0]
 
     rows = []
@@ -61,7 +73,7 @@ def LoadMUSIN_G(
                 raw.rename_channels({"E129": "Cz"})
                 raw.set_montage(montage)
 
-                audio, audio_rate = sf.read(song_file)
+                audio_rate = sf.info(song_file).samplerate  # header only; no audio read
 
                 raw.load_data()
 

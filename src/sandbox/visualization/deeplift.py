@@ -77,7 +77,16 @@ def plot_deeplift(model, X, y, eeg_info, title="DeepLIFT: all epochs"):
     order. Returns the matplotlib Figure; the caller saves or shows it.
     """
     attr, delta = deeplift_attributions(model, X, y)
-    logger.info("DeepLIFT max |convergence delta|: %.3g", np.abs(delta).max())
+    max_delta = np.abs(delta).max()
+    logger.info("DeepLIFT max |convergence delta|: %.3g", max_delta)
+    if max_delta > 1e-3:
+        # Seen with layers captum has no DeepLIFT rule for (e.g. ShallowFBCSPNet's Square
+        # and SafeLog): the attributions then do not sum to the output difference.
+        logger.warning(
+            "DeepLIFT convergence delta is %.3g (should be ~0): the attributions for this "
+            "model are only approximate, read the map with care.",
+            max_delta,
+        )
 
     # Channel importance: mean |attribution| over time, per epoch
     channel_importance = np.abs(attr).mean(axis=2)  # (n_epochs, n_chans)
