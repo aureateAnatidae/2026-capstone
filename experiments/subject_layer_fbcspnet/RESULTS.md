@@ -6,9 +6,15 @@ The network is `sandbox.train.subject_fbcsp.SubjectFBCSPNet`: band-passed window
 subject layer -> per-band spatial filters -> log mean square -> standardise -> linear head.
 
 All numbers are the mean over listeners of each listener's test accuracy (chance 1/12 = 0.083), one seed (0),
-one run per cell. Per-listener references come from `experiments/per_listener_12way` (same windows and
-splits, values rounded to two decimals): FBCSP + SVM and logistic regression (LR) on log band power.
+one run per cell. Per-listener references come from `experiments/per_listener_12way` (same listeners and test
+windows, values rounded to two decimals): FBCSP + SVM and logistic regression (LR) on log band power.
 Differences are paired over the 20 listeners (Wilcoxon signed-rank).
+
+Training size differs on the random split: the networks train on 80% of each listener's 70% (about 750 of 941
+windows; the rest is validation for early stopping), whereas the per-listener references trained on all 941.
+The earlier run's random split with 826 training windows scored 0.943 (FBCSP) and 0.905 (LR) against 0.947 and
+0.915 at 941, so this costs the references 0.4 to 1 point, far less than the 7-9 point gap below. On the
+temporal split the training windows are the same for networks and references.
 
 Splits: **temporal** = train on the first part of each recording, validate on the block before the test
 part, test on the last 20% after a gap (leak-free between neighbouring windows); **random** = each listener's
@@ -32,8 +38,11 @@ Reading:
 - On the leak-free split a single network with a low-rank layer is not detectably different from the 20
   per-listener FBCSP + SVM models (p = 0.39; 20 listeners, one seed: that is "no detectable difference", not
   "equivalent"). Low-rank and full layers are within noise of each other.
-- On the leaky split the per-listener models gain more (0.764 -> 0.947) than the networks (0.745 -> 0.873): the
-  networks memorise their training windows (training loss 0.01, validation loss 0.38) and are clearly worse there.
+- On the leaky split the per-listener models gain more (0.764 -> 0.947) than the networks (0.745 -> 0.873), and
+  the networks are clearly worse there (their smaller training set accounts for about 1 point at most). The
+  training loss reaches 0.01 while the validation loss stalls near 0.38, so the networks fit their training
+  windows; why the gap to the per-listener models is larger on this split than on the leak-free one is not
+  explained by these runs.
 - The 80-epoch cap of the first runs was not the cause: converged runs moved the low-rank random-split result
   only from 0.851 to 0.873 and the full-matrix one from 0.857 to 0.862.
 
