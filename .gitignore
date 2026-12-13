@@ -19,3 +19,10 @@ data_colab.zip
 
 # Generated artifacts live next to the code that generates them
 artifacts/
+
+# ... except the trained models that MUSIN-G-results.ipynb loads with TRAIN = False
+!src/sandbox/artifacts/
+src/sandbox/artifacts/*
+!src/sandbox/artifacts/weights/
+src/sandbox/artifacts/weights/*
+!src/sandbox/artifacts/weights/*_split-*
