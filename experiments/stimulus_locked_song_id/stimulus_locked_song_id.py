@@ -6,7 +6,7 @@ most similar to the template of the song it came from, the EEG of different peop
 stimulus-locked response. Nothing from the held-out listener is used to build filters or templates,
 so there is no recording signature to find: only a response shared across people can work.
 
-  1. 1-10 Hz band-pass of the 31.25 Hz music cache (per-listener, per-channel z-scored recordings),
+  1. 1-10 Hz band-pass of the 125 Hz music cache (per-listener, per-channel z-scored recordings),
      first 5 s and last 2 s dropped, all songs cut to the shortest one (93 s).
   2. Correlated component analysis (CorrCA; Dmochowski et al. 2012; Parra et al. 2018) fitted on the
      other 19 listeners and all 12 songs: spatial filters maximising the covariance between listeners
@@ -24,7 +24,7 @@ so there is no recording signature to find: only a response shared across people
 Accuracy is computed per held-out listener (20 of them) and tested against chance across listeners.
 
 Run:  uv run python experiments/stimulus_locked_song_id/stimulus_locked_song_id.py
-Needs the 31.25 Hz cache: uv run python -m sandbox.preprocess.music_cache
+Needs the 125 Hz cache: uv run python -m sandbox.preprocess.music_cache
 Writes artifacts/results.txt next to this file.
 """
 
@@ -87,22 +87,24 @@ def held_out_listener(X, listener, rng):
     for seconds in SEGMENT_S:
         n = round(seconds * FS)
         hits, ctrl_hits, true_r, other_r, by_song = [], [], [], [], np.zeros((len(SONGS), 2))
+        confusion = np.zeros((len(SONGS), len(SONGS)), int)  # true song x predicted song
         for a in range(0, n_t - n + 1, n):
             for k in range(len(SONGS)):
                 z = Z[k, listener][:, a : a + n]
                 scores = np.array([mean_corr(z, templates[c][:, a : a + n]) for c in range(len(SONGS))])
                 hits.append(scores.argmax() == k)
                 by_song[k] += [scores.argmax() == k, 1]
+                confusion[k, scores.argmax()] += 1
                 true_r.append(scores[k])
                 other_r.append(np.delete(scores, k).mean())
-                starts = [b for b in range(n_t - n + 1) if abs(b - a) >= round(MIN_SHIFT_S * FS)]
-                if starts:
+                starts = np.flatnonzero(np.abs(np.arange(n_t - n + 1) - a) >= round(MIN_SHIFT_S * FS))
+                if len(starts):
                     b = starts[rng.integers(len(starts))]
                     shifted = np.array([mean_corr(z, templates[c][:, b : b + n]) for c in range(len(SONGS))])
                     ctrl_hits.append(shifted.argmax() == k)
         result[seconds] = dict(
             n=len(hits), acc=np.mean(hits), ctrl=np.mean(ctrl_hits) if ctrl_hits else np.nan,
-            true_r=np.mean(true_r), other_r=np.mean(other_r), by_song=by_song,
+            true_r=np.mean(true_r), other_r=np.mean(other_r), by_song=by_song, confusion=confusion,
         )
     return result
 

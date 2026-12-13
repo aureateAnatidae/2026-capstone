@@ -3,7 +3,7 @@
 Events: prominent drum onsets of the 9 songs that have drum stems (`sandbox.audio.drum_onsets`:
 kick and snare onsets, at least 0.35 s apart; strength = spectral flux at the onset).
 
-EEG: the 12-song cache (`sandbox.preprocess.music_cache`), band-passed 1-10 Hz, epochs from
+EEG: the 12-song 125 Hz cache (`sandbox.preprocess.music_cache`), band-passed 1-10 Hz, epochs from
 -0.4 to +0.8 s around each event. A spatial filter and a response template for listener i are
 built from the OTHER 19 listeners' average response (all songs pooled), so listener i's data
 never enter its own filter. A single-trial response is the matched-filter amplitude of the
@@ -14,7 +14,7 @@ shared across listeners; this keeps the rhythm and removes only the alignment wi
   1. existence: mean response over listeners and events vs the shifted-event null, and how
      many listeners / songs respond;
   2. latency: the peak of the grand-average event-locked waveform, with a bootstrap interval
-     over listeners (resolution is one sample, 32 ms);
+     over listeners (resolution is one sample, 8 ms);
   3. dose-response: event-level mean response vs hit strength, gap before the hit, and
      position in the song (multiple regression, within-song z-scores), and the same
      coefficients per listener.

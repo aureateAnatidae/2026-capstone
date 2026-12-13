@@ -17,7 +17,7 @@ Protocols (the CSP and the SVM are fit on the training windows only):
 Held-out participants (the paper's cross-participant setting) are deliberately not run.
 
 Run:  uv run python experiments/fbcsp_guessthemusic/fbcsp_guessthemusic.py
-Needs the cache: uv run python -m sandbox.preprocess.music_cache --fs 125
+Needs the cache: uv run python -m sandbox.preprocess.music_cache
 Writes artifacts/results.txt next to this file.
 """
 
@@ -34,10 +34,9 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from sandbox.paths import artifact_dir
-from sandbox.preprocess.music_cache import CACHE_FULL, SONGS, TRIM_END_S, TRIM_START_S, bandpass, load_song
+from sandbox.preprocess.music_cache import FS, SONGS, TRIM_END_S, TRIM_START_S, bandpass, load_song
 
 ARTIFACTS = artifact_dir(__file__)
-FS = CACHE_FULL.fs
 BANDS = [(lo, lo + 4) for lo in range(4, 40, 4)]
 WIN = int(FS)  # 1 s
 N_COMP, REG = 12, 0.05
@@ -50,7 +49,7 @@ def band_windows(lo=None, hi=None):
     start, end = round(TRIM_START_S * FS), round(TRIM_END_S * FS)
     X, y, subj, pos = [], [], [], []
     for s, num in enumerate(SONGS):
-        x = load_song(num, cache=CACHE_FULL)
+        x = load_song(num)
         if lo is not None:
             x = bandpass(x, lo, hi, fs=FS)
         x = x[:, :, start : x.shape[2] - end]

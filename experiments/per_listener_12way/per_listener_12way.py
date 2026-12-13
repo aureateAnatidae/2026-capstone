@@ -21,7 +21,7 @@ Models:
 The pooled counterpart (all listeners in one model) is experiments/fbcsp_guessthemusic.
 
 Run:  uv run python experiments/per_listener_12way/per_listener_12way.py [--listeners 1 2 3] [--jobs 6]
-Needs the cache: uv run python -m sandbox.preprocess.music_cache --fs 125
+Needs the cache: uv run python -m sandbox.preprocess.music_cache
 Writes artifacts/results.txt next to this file.
 """
 

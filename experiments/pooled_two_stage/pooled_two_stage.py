@@ -16,7 +16,7 @@ songs. To check that it recognises listeners and not just recordings, stage 1 is
 songs and tested on the held-out song (windows of a recording never seen in training).
 
 Run:  uv run python experiments/pooled_two_stage/pooled_two_stage.py
-Needs the cache: uv run python -m sandbox.preprocess.music_cache --fs 125
+Needs the cache: uv run python -m sandbox.preprocess.music_cache
 Writes artifacts/results.txt next to this file.
 """
 
