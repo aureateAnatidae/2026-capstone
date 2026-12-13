@@ -165,6 +165,10 @@ def main():
         "pooled-full": ("pooled", "full", True, {}),
         "aligned-fixed": ("aligned", "full", True, dict(fix_layer=True)),
         "aligned-full": ("aligned", "full", True, {}),
+        # The subject layer starts as the map that turns the pooled CSP filters into each listener's own CSP filters
+        # (A_s = I + pinv(W) (F_s - W), so W A_s = F_s); the network then starts as the per-listener FBCSP with a shared head.
+        "listenermap-frozen": ("pooled", "full", True, dict(listener_map=True, fix_layer=True)),
+        "listenermap-trainable": ("pooled", "full", True, dict(listener_map=True)),
     }
 
     def build(name):
@@ -174,7 +178,12 @@ def main():
         net = new(subject_layer=layer, spatial_per_subject=(init == "per-listener"), head_per_subject=per_head)
         net.set_spatial({"pooled": f_pooled, "aligned": f_aligned, "per-listener": f_per}.get(init, net.spatial.detach().numpy()))
         if layer == "full":
-            net.set_subject_matrices(align_mats if init == "aligned" else np.stack([np.eye(n_ch)] * K))
+            if extra.get("listener_map"):
+                W = f_pooled[0].reshape(-1, n_ch)  # (bands * comp, channels): full row rank, so W pinv(W) = I
+                mats = np.stack([np.eye(n_ch) + np.linalg.pinv(W) @ (f_per[k].reshape(-1, n_ch) - W) for k in range(K)])
+            else:
+                mats = align_mats if init == "aligned" else np.stack([np.eye(n_ch)] * K)
+            net.set_subject_matrices(mats)
         if extra.get("fix_layer"):
             net.A.requires_grad_(False)
         return net, do_train, init == "random", per_head

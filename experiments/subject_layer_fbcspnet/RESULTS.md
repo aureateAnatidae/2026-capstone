@@ -65,6 +65,21 @@ network reproduces a fitted CSP + logistic regression to 8.6e-6 in the logits.
 - A prediction made beforehand, that only a layer holding per-listener spatial filters would approach the
   per-listener models, was partly wrong: the low-rank layer already does.
 
+### Frozen versus trainable subject layer (same 4 listeners, temporal split, lr 1e-3, up to 120 epochs)
+
+The subject layer starts as A_s = I + pinv(W)(F_s - W), so that the pooled CSP filters W times A_s equal
+listener s's own CSP filters F_s (the network then starts as per-listener FBCSP with a shared head: 0.677 in
+both arms, as in the earlier per-listener-filters arm). Only the subject layer differs:
+
+| Subject layer | start -> test |
+|---|---|
+| frozen at the per-listener map (shared filters and head trained) | 0.677 -> 0.716 |
+| trainable from the per-listener map | 0.677 -> 0.761 |
+
+Trainable is at least as good for each of the 4 listeners. Starting from the per-listener map is no better than
+starting from the identity (0.764), and frozen alignment (0.529) was a poor transform, not a general failure of
+frozen layers. One seed, 4 listeners.
+
 ## Inference cost (listener 1, per 1,000 windows, one thread, with another job running)
 
 Band-pass into 9 bands 2.73 s (needed by both); apply 9 fitted CSPs 0.61 s; network forward 0.20 s (no
