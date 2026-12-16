@@ -138,6 +138,31 @@ training (all windows): the 20-listener network 0.748, per-listener FBCSP + SVM 
   draw (from the first run, same listeners, sizes and draw); the band-power LR here uses 9-band log power of the
   band-passed windows (1,152 features); the held-out listeners were chosen by a fixed rule before any result.
 
+## What the calibrated network depends on (`stage5_interpret.py`, shown in the results notebook)
+
+For the four held-out listeners, permutation importance on their temporal-split test windows (the signal of a band,
+or of an electrode, is replaced by that of another test window of the same listener; importance = increase of the
+cross-entropy loss; 20 shuffles per band, 8 per electrode), for the network calibrated on 10 and 40 windows per
+song and on all windows, and for the 20-listener network trained with the listener (a reference with different
+shared filters). Small results files are tracked in `results/` (`interp_h<listener>.npz`,
+`calibration_curves.json`).
+
+- Bands: for listeners 7, 12 and 17 the strongest bands are 32-36 or 36-40 Hz (listener 12: 36-40 Hz, 0.46 against at
+  most 0.21 for any other band, at every calibration size); listener 2 has alpha (8-12 Hz) first. For listeners 2,
+  7 and 12 every band matters; for listener 17 (all windows) 16-24 Hz hardly do.
+- Electrodes: the strongest electrodes are listener-specific (maps unrelated across listeners: Spearman -0.21 to 0.11)
+  and for listeners 12 and 17 on the face: E25 (one of the pipeline's eye-artifact electrodes), E17 (at the nasion) and
+  E1. Importance is spread over most electrodes (101-128 of 128 raise the loss in at least 7 of 8 shuffles), with the
+  top five holding 14-26% of the total for listeners 2, 7 and 17 and 45% for listener 12 (93% in the jointly trained
+  network of listener 12). Whether this is residual eye or facial-muscle activity or electrode contact was not tested.
+- Change with calibration: where the network depends does not change much; the map for 40 windows per song correlates
+  with the all-windows map at 0.57-0.90 (6-8 of the top 10 electrodes shared; band ranking 0.53-0.87), the strongest
+  electrode is the same at every size for listeners 2, 7 and 12, and what grows with more windows is the strength of
+  the dependence. With 10 windows per song the maps are less settled (0.25-0.72). Against the jointly trained network
+  7 of the top 10 electrodes are shared for every listener (rank correlation over all electrodes 0.32-0.66).
+- Limits: one base network, one calibration subset per size, few shuffles; importance measures what the network
+  depends on, not what the brain does; consistent with the network recognising recordings, not with tracking the music.
+
 ## Inference cost (listener 1, per 1,000 windows, one thread, with another job running)
 
 Band-pass into 9 bands 2.73 s (needed by both); apply 9 fitted CSPs 0.61 s; network forward 0.20 s (no
