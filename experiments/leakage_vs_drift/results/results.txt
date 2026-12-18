@@ -1,0 +1,23 @@
+20 listeners, per-listener 12-way logistic regression on band power, chance 0.083; 148 s
+listener 1: 1345 windows; every condition trains on 832 (62%) and tests on about 265 (20%)
+
+Accuracy, mean over listeners (sd): rows = test fold, columns = gap g (windows = seconds) between test fold and training windows
+                                       g = 0         g = 2         g = 5        g = 10
+random test windows              0.914 (0.065)
+fold 1 (first 20%; extrapolates)   0.757 (0.140)   0.746 (0.143)   0.733 (0.150)   0.711 (0.153)
+fold 2 (interior)                0.865 (0.103)   0.852 (0.115)   0.832 (0.116)   0.814 (0.122)
+fold 3 (interior)                0.891 (0.090)   0.888 (0.091)   0.880 (0.093)   0.862 (0.104)
+fold 4 (interior)                0.876 (0.097)   0.872 (0.099)   0.860 (0.104)   0.836 (0.118)
+folds 2-4 mean (interior)        0.877 (0.094)   0.871 (0.099)   0.858 (0.102)   0.837 (0.113)
+fold 5 (last 20%; extrapolates)   0.795 (0.121)   0.784 (0.128)   0.769 (0.129)   0.757 (0.130)
+folds 1 and 5 mean (ends)        0.776 (0.128)   0.765 (0.133)   0.751 (0.136)   0.734 (0.138)
+
+Contrasts (paired over listeners)
+leak, short range   interior g=0 minus interior g=10:      +0.040 (listeners with the first higher: 20/20, Wilcoxon p = 0.0000)
+leak, random windows random minus interior g=0:             +0.036 (listeners with the first higher: 17/20, Wilcoxon p = 0.0002)
+leak, end folds     ends g=0 minus ends g=10:               +0.041 (listeners with the first higher: 19/20, Wilcoxon p = 0.0001)
+extrapolation       interior minus ends, g=2 :             +0.106 (listeners with the first higher: 20/20, Wilcoxon p = 0.0000)
+extrapolation       interior minus ends, g=10:             +0.103 (listeners with the first higher: 20/20, Wilcoxon p = 0.0000)
+extrapolation       interior g=10 minus fold 5 g=10:        +0.080 (listeners with the first higher: 17/20, Wilcoxon p = 0.0001)
+whole drop          random minus fold 5, g=10:              +0.156 (listeners with the first higher: 20/20, Wilcoxon p = 0.0001)
+per listener, last fold g=2, then g=10: [0.62, 0.71, 0.98, 0.87, 0.57, 0.86, 0.77, 0.99, 0.79, 0.88, 0.88, 0.75, 0.7, 0.66, 0.82, 0.78, 0.57, 0.96, 0.86, 0.68] / [0.59, 0.67, 0.98, 0.84, 0.54, 0.77, 0.75, 0.98, 0.76, 0.82, 0.83, 0.75, 0.69, 0.62, 0.81, 0.73, 0.54, 0.96, 0.83, 0.69]

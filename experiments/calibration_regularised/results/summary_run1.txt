@@ -1,0 +1,53 @@
+held-out listeners [2, 7, 12, 17], 3 draws per cell, chance 0.083. Accuracy (mean over listeners of the per-listener mean over draws)
+
+labelled per song           5       10       20       40   5 -> 40
+FBCSP + SVM             0.327    0.487    0.612    0.682    +0.355
+band-power LR           0.311    0.357    0.433    0.507    +0.196
+control                 0.245    0.342    0.467    0.570    +0.325
+lr 0.003                0.260    0.410    0.543    0.679    +0.419
+lr 0.01                 0.269    0.493    0.616    0.672    +0.403
+lr 0.03                 0.300    0.525    0.565    0.601    +0.300
+lr 0.1                  0.234    0.408    0.477    0.631    +0.397
+tuned lr                0.337    0.518    0.643    0.684    +0.347
++ wd                    0.295    0.425    0.561    0.632    +0.337
++ dropout               0.281    0.490    0.537    0.590    +0.309
++ crops                 0.301    0.455    0.579    0.678    +0.377
++ all                   0.243    0.401    0.479    0.533    +0.291
+
+Difference to FBCSP + SVM on the same windows (mean over listeners); listeners ahead of FBCSP + SVM in brackets
+                                 5            10            20            40  5 -> 40 gain
+band-power LR         -0.015 (1/4)  -0.131 (1/4)  -0.178 (1/4)  -0.174 (1/4)    -0.159 (1/4)
+control               -0.082 (1/4)  -0.145 (1/4)  -0.144 (1/4)  -0.112 (2/4)    -0.030 (2/4)
+lr 0.003              -0.067 (1/4)  -0.077 (1/4)  -0.068 (2/4)  -0.002 (2/4)    +0.064 (3/4)
+lr 0.01               -0.057 (1/4)  +0.006 (2/4)  +0.005 (2/4)  -0.010 (2/4)    +0.048 (2/4)
+lr 0.03               -0.026 (2/4)  +0.038 (3/4)  -0.046 (3/4)  -0.081 (2/4)    -0.055 (2/4)
+lr 0.1                -0.093 (1/4)  -0.079 (1/4)  -0.135 (2/4)  -0.051 (2/4)    +0.042 (2/4)
+tuned lr              +0.011 (2/4)  +0.030 (3/4)  +0.031 (3/4)  +0.003 (2/4)    -0.008 (1/4)
++ wd                  -0.031 (2/4)  -0.063 (1/4)  -0.051 (2/4)  -0.049 (2/4)    -0.018 (2/4)
++ dropout             -0.046 (1/4)  +0.003 (2/4)  -0.075 (2/4)  -0.092 (2/4)    -0.046 (1/4)
++ crops               -0.025 (2/4)  -0.033 (2/4)  -0.033 (3/4)  -0.003 (2/4)    +0.022 (2/4)
++ all                 -0.084 (1/4)  -0.086 (1/4)  -0.133 (1/4)  -0.148 (2/4)    -0.064 (2/4)
+
+Per listener (mean over draws): FBCSP + SVM | tuned lr | + all (regularised)
+listener  2:  5/song 0.44 | 0.31 | 0.27   10/song 0.48 | 0.49 | 0.30   20/song 0.52 | 0.56 | 0.32   40/song 0.59 | 0.56 | 0.30
+listener  7:  5/song 0.27 | 0.47 | 0.32   10/song 0.44 | 0.55 | 0.43   20/song 0.49 | 0.61 | 0.48   40/song 0.55 | 0.71 | 0.62
+listener 12:  5/song 0.27 | 0.43 | 0.27   10/song 0.58 | 0.86 | 0.61   20/song 0.73 | 0.93 | 0.76   40/song 0.82 | 0.93 | 0.89
+listener 17:  5/song 0.33 | 0.14 | 0.12   10/song 0.45 | 0.17 | 0.26   20/song 0.69 | 0.47 | 0.35   40/song 0.77 | 0.53 | 0.32
+
+Regulariser effect at the chosen learning rate: arm minus 'tuned lr', mean over listeners (listeners where it is higher)
++ wd                  -0.042 (0/4)  -0.093 (0/4)  -0.082 (0/4)  -0.052 (0/4)
++ dropout             -0.056 (2/4)  -0.027 (1/4)  -0.106 (0/4)  -0.094 (0/4)
++ crops               -0.036 (2/4)  -0.063 (0/4)  -0.064 (0/4)  -0.006 (1/4)
++ all                 -0.094 (0/4)  -0.116 (1/4)  -0.164 (0/4)  -0.151 (0/4)
+
+Optimisation: share of cells in which the step budget bound (best validation loss at the last step)
+control      0.52   median steps to best 600
+lr 0.003     0.19   median steps to best 1370
+lr 0.01      0.06   median steps to best 985
+lr 0.03      0.04   median steps to best 605
+lr 0.1       0.00   median steps to best 635
++ wd         0.02   median steps to best 370
++ dropout    0.00   median steps to best 340
++ crops      0.00   median steps to best 735
++ all        0.00   median steps to best 210
+chosen lr* (lowest early-stopping loss): 0.003: 7 of 48, 0.01: 17 of 48, 0.03: 15 of 48, 0.1: 9 of 48

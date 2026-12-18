@@ -123,6 +123,9 @@ training (all windows): the 20-listener network 0.748, per-listener FBCSP + SVM 
   against 0.350 and 0.565); the calibrated layer is above it only for listener 12 at 40 (0.87 vs 0.83) and far
   below for listener 17 (0.34 vs 0.80). FBCSP + SVM from scratch on 40 windows per song (480 windows) matches the
   same model on all 826 windows (0.688 vs 0.690): this is the bar a subject-aware method has to clear.
+  **Superseded for this recipe:** the recipe above (learning rate 3e-3, at most 600 steps) is under-optimised; with
+  the learning rate chosen on the early-stopping windows the calibrated layer is level with FBCSP + SVM (see
+  "Calibration with a tuned learning rate, and regularisation" below).
 - Listeners differ a lot: listener 12 calibrates very well, listener 17 poorly (0.37 with all its windows). This is
   not explained by these runs.
 - Even with all of a held-out listener's training windows the calibrated network (0.60-0.63) is below the network
@@ -137,6 +140,44 @@ training (all windows): the 20-listener network 0.748, per-listener FBCSP + SVM 
   the early-stopping windows are tiny at small n; the FBCSP + SVM baseline was run only at 10 and 40 per song with one
   draw (from the first run, same listeners, sizes and draw); the band-power LR here uses 9-band log power of the
   band-passed windows (1,152 features); the held-out listeners were chosen by a fixed rule before any result.
+
+## Calibration with a tuned learning rate, and regularisation (`experiments/calibration_regularised`)
+
+Question: does the calibrated network improve faster with labelled windows than the per-listener pipeline (for a
+held-out listener, "identify the listener, then FBCSP" reduces to a FBCSP + SVM fitted on the same labelled windows)?
+Same base network, held-out listeners (2, 7, 12, 17), sizes (5, 10, 20, 40 per song) and labelled windows as above
+(draws 0-2 use the pilot's seeds); 3 draws per cell, 48 cells; FBCSP + SVM and band-power LR refitted on every cell.
+The arms and the rule that picks the learning rate are written in `calibrate_regularised.py`; nothing is chosen on the
+test windows. Mean over the 4 listeners (per-listener mean over draws), chance 0.083:
+
+| Labelled per song | 5 | 10 | 20 | 40 | gain 5 -> 40 |
+|---|---|---|---|---|---|
+| FBCSP + SVM from scratch | 0.327 | 0.487 | 0.612 | 0.682 | +0.355 |
+| band-power LR from scratch | 0.311 | 0.357 | 0.433 | 0.507 | +0.196 |
+| network, the recipe above (3e-3, 600 steps) | 0.245 | 0.342 | 0.467 | 0.570 | +0.325 |
+| network, learning rate chosen on the early-stopping windows | 0.337 | 0.518 | 0.643 | 0.684 | +0.347 |
+| + weight decay 0.1, dropout 0.2 and crops | 0.243 | 0.401 | 0.479 | 0.533 | +0.291 |
+
+- The recipe above reproduces the pilot (0.342 and 0.570 at 10 and 40 per song against 0.350 and 0.565) and its step
+  budget bound in 52% of the cells. Scanning the learning rate (3e-3, 1e-2, 3e-2, 1e-1; budget 3000 steps) and keeping
+  the one with the lowest early-stopping loss (chosen 7, 17, 15 and 9 times of 48) gives +0.09, +0.18, +0.18 and
+  +0.11 over it at 5, 10, 20 and 40 per song.
+- Against FBCSP + SVM the tuned network is +0.011, +0.030, +0.031 and +0.003 (ahead for 2, 3, 3 and 2 of 4
+  listeners). With 4 listeners and 3 draws that is parity, not an advantage, and it does not improve faster: the gain
+  from 5 to 40 windows per song is +0.347 against +0.355.
+- It depends on the listener. At 40 per song, tuned network against FBCSP + SVM: listener 7 0.71 vs 0.55, listener 12
+  0.93 vs 0.82, listener 2 0.56 vs 0.59, listener 17 0.53 vs 0.77 (listener 17 is behind at every size).
+- Each regulariser, added at the chosen learning rate, lowered the mean accuracy at every size, and at no size did
+  more than 2 of the 4 listeners improve (weight decay 0.1: -0.04 to -0.09; dropout 0.2: -0.03 to -0.11; crops of
+  0.6-1.0 s inside each window: -0.01 to -0.06; all three: -0.09 to -0.16). Weight decay, dropout and all three
+  stopped much earlier: the median step of the best validation loss was 370, 340 and 210, against 1,435 for the tuned
+  arm without them (crops: 735). Their strengths were fixed beforehand, not tuned, and why they hurt was not
+  investigated.
+- Limits: 4 held-out listeners from one base network, 3 draws, one seed. The design changed after one timing cell
+  (listener 12, 10 per song, draw 0): a first grid of weight decays {1, 10} at learning rate 3e-3 collapsed the layer
+  to the identity and was replaced by the learning-rate scan and the gentler decay above; the other cells were never
+  run with it. The base network itself was not regularised (its training loss is 0.06 against 0.56 on validation at
+  the best epoch), which is the remaining untried place.
 
 ## What the calibrated network depends on (`stage5_interpret.py`, shown in the results notebook)
 
